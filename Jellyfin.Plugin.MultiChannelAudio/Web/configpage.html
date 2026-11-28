@@ -4,70 +4,190 @@
 <meta charset="UTF-8">
 <title>MultiChannel Audio</title>
 <style>
-  .mca-form { max-width: 520px; padding: 1.5em; }
-  .mca-form label { display:block; margin-top:1em; font-weight:600; }
-  .mca-form input[type=number], .mca-form input[type=checkbox] { margin-top:.3em; }
-  .mca-form input[type=number] { width:100px; padding:.3em; }
-  .mca-status { margin-top:1em; color:#4caf50; display:none; }
+  :root {
+    --accent: #00a4dc;
+    --ok:     #4caf50;
+    --warn:   #ff9800;
+    --err:    #f44336;
+    --radius: 6px;
+    --card:   rgba(255,255,255,.04);
+    --border: rgba(255,255,255,.1);
+  }
+  * { box-sizing: border-box; }
+
+  .mca-wrap { max-width: 580px; padding: 1.5em; font-size: .95em; }
+
+  /* ── tabs ── */
+  .mca-tabs { display: flex; gap: 2px; border-bottom: 2px solid var(--border); margin-bottom: 1.5em; }
+  .mca-tab  { padding: .5em 1.2em; cursor: pointer; border-radius: var(--radius) var(--radius) 0 0;
+               border: none; background: none; color: inherit; font-size: inherit; opacity: .6; }
+  .mca-tab.active { opacity: 1; border-bottom: 2px solid var(--accent); margin-bottom: -2px; font-weight: 600; }
+  .mca-pane { display: none; }
+  .mca-pane.active { display: block; }
+
+  /* ── form ── */
+  .mca-row   { margin-bottom: 1.2em; }
+  .mca-label { display: block; font-weight: 600; margin-bottom: .35em; }
+  .mca-hint  { font-size: .82em; opacity: .6; margin-top: .2em; }
+  .mca-input { width: 100%; padding: .45em .6em; border: 1px solid var(--border);
+               border-radius: var(--radius); background: var(--card); color: inherit; font-size: inherit; }
+  .mca-input[type=number] { width: 130px; }
+  .mca-toggle { display: flex; align-items: center; gap: .6em; cursor: pointer; }
+  .mca-toggle input { width: 18px; height: 18px; cursor: pointer; accent-color: var(--accent); }
+
+  /* ── save button ── */
+  .mca-save { margin-top: 1.5em; padding: .55em 1.6em; background: var(--accent); color: #fff;
+              border: none; border-radius: var(--radius); font-size: inherit; cursor: pointer; font-weight: 600; }
+  .mca-save:hover { opacity: .88; }
+
+  /* ── toast ── */
+  .mca-toast { display: none; margin-top: .8em; padding: .5em .9em; border-radius: var(--radius);
+               background: var(--ok); color: #fff; font-size: .88em; width: fit-content; }
+
+  /* ── status cards ── */
+  .mca-status-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .8em; }
+  .mca-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: .9em 1em; }
+  .mca-card-title { font-size: .78em; opacity: .55; text-transform: uppercase; letter-spacing: .06em; margin-bottom: .4em; }
+  .mca-card-value { font-size: 1.15em; font-weight: 600; }
+  .mca-pill { display: inline-block; padding: .18em .65em; border-radius: 999px; font-size: .82em; font-weight: 600; }
+  .ok   { background: rgba(76,175,80,.18);  color: var(--ok); }
+  .warn { background: rgba(255,152,0,.18);  color: var(--warn); }
+  .err  { background: rgba(244,67,54,.18);  color: var(--err); }
+
+  .mca-refresh { margin-top: 1.2em; font-size: .82em; opacity: .5; }
+  .mca-refresh a { color: var(--accent); cursor: pointer; text-decoration: none; }
+  .mca-refresh a:hover { text-decoration: underline; }
 </style>
 </head>
 <body>
-<div class="mca-form">
-  <h2>MultiChannel Audio Plugin</h2>
-  <p>On-the-fly EAC3 transcoding for multichannel FLAC/PCM music, and direct passthrough for TrueHD/EAC3/DTS-HD files.</p>
+<div class="mca-wrap">
 
-  <label>
-    <input type="checkbox" id="enableTranscoding"> Enable EAC3 transcoding (multichannel PCM/FLAC → EAC3)
-  </label>
-  <label>
-    <input type="checkbox" id="enablePassthrough"> Enable passthrough source injection (TrueHD/EAC3/DTS-HD)
-  </label>
-  <label>
-    EAC3 output bitrate (kbps)
-    <input type="number" id="eac3Bitrate" min="384" max="6144" step="128">
-  </label>
-  <label>
-    Minimum channels to trigger transcoding
-    <input type="number" id="minChannels" min="3" max="8" step="1">
-  </label>
+  <div class="mca-tabs">
+    <button class="mca-tab active" data-tab="settings">Settings</button>
+    <button class="mca-tab"        data-tab="status">Status</button>
+  </div>
 
-  <button id="saveBtn" style="margin-top:1.5em;">Save</button>
-  <div class="mca-status" id="status">Saved.</div>
+  <!-- ══════ SETTINGS TAB ══════ -->
+  <div class="mca-pane active" id="pane-settings">
+
+    <div class="mca-row">
+      <label class="mca-toggle">
+        <input type="checkbox" id="enableTranscoding">
+        Enable EAC3 transcoding
+      </label>
+      <div class="mca-hint">Multichannel FLAC / PCM / ALAC / WAV → EAC3 on the fly for Android TV bitstream passthrough.</div>
+    </div>
+
+    <div class="mca-row">
+      <label class="mca-toggle">
+        <input type="checkbox" id="enablePassthrough">
+        Enable passthrough source injection
+      </label>
+      <div class="mca-hint">Injects a direct HTTP source for files already encoded as TrueHD, EAC3, or DTS-HD MA.</div>
+    </div>
+
+    <div class="mca-row">
+      <label class="mca-label" for="eac3Bitrate">EAC3 output bitrate (kbps)</label>
+      <input type="number" id="eac3Bitrate" class="mca-input" min="384" max="6144" step="128">
+      <div class="mca-hint">1536 = 7.1 maximum &nbsp;|&nbsp; 1024 = 7.1 standard &nbsp;|&nbsp; 640 = 5.1</div>
+    </div>
+
+    <div class="mca-row">
+      <label class="mca-label" for="minChannels">Minimum channels to transcode</label>
+      <input type="number" id="minChannels" class="mca-input" min="2" max="8" step="1">
+      <div class="mca-hint">Only inject an EAC3 source when the track has at least this many channels. Default: 3.</div>
+    </div>
+
+    <div class="mca-row">
+      <label class="mca-label" for="ffmpegPath">FFmpeg path <span style="font-weight:400;opacity:.55">(optional)</span></label>
+      <input type="text" id="ffmpegPath" class="mca-input" placeholder="Leave blank to use JELLYFIN_FFMPEG env var or PATH">
+      <div class="mca-hint">Absolute path to the ffmpeg binary, e.g. <code>/usr/lib/jellyfin-ffmpeg/ffmpeg</code></div>
+    </div>
+
+    <button class="mca-save" id="saveBtn">Save</button>
+    <div class="mca-toast" id="toast">Settings saved.</div>
+  </div>
+
+  <!-- ══════ STATUS TAB ══════ -->
+  <div class="mca-pane" id="pane-status">
+    <div class="mca-status-grid" id="statusGrid">
+      <div class="mca-card"><div class="mca-card-title">FFmpeg</div><div class="mca-card-value" id="st-ffmpeg">…</div></div>
+      <div class="mca-card"><div class="mca-card-title">FFmpeg version</div><div class="mca-card-value" id="st-version">…</div></div>
+      <div class="mca-card"><div class="mca-card-title">Active streams</div><div class="mca-card-value" id="st-streams">…</div></div>
+      <div class="mca-card"><div class="mca-card-title">Plugin version</div><div class="mca-card-value" id="st-plugver">…</div></div>
+      <div class="mca-card" style="grid-column:1/-1"><div class="mca-card-title">FFmpeg path</div><div class="mca-card-value" id="st-path" style="font-size:.9em;font-weight:400;word-break:break-all;">…</div></div>
+    </div>
+    <div class="mca-refresh">Last updated: <span id="st-time">never</span> &nbsp;·&nbsp; <a id="refreshBtn">Refresh</a></div>
+  </div>
+
 </div>
 
 <script>
-(function() {
-  const apiUrl = '/MultiChannelAudio/config';
+(function () {
+  const GUID = 'a3f7e2d1-5b4c-4e8f-9a6d-1c0b7f3e8d2a';
 
-  function load() {
-    ApiClient.getJSON(ApiClient.getUrl('Plugins/a3f7e2d1-5b4c-4e8f-9a6d-1c0b7f3e8d2a/Configuration')).then(function(cfg) {
+  // ── tab switching ──────────────────────────────────────────────
+  document.querySelectorAll('.mca-tab').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('.mca-tab, .mca-pane').forEach(function (el) { el.classList.remove('active'); });
+      btn.classList.add('active');
+      document.getElementById('pane-' + btn.dataset.tab).classList.add('active');
+      if (btn.dataset.tab === 'status') loadStatus();
+    });
+  });
+
+  // ── settings ──────────────────────────────────────────────────
+  function loadConfig() {
+    ApiClient.getJSON(ApiClient.getUrl('Plugins/' + GUID + '/Configuration')).then(function (cfg) {
       document.getElementById('enableTranscoding').checked = cfg.EnableTranscoding;
       document.getElementById('enablePassthrough').checked = cfg.EnablePassthrough;
-      document.getElementById('eac3Bitrate').value = cfg.Eac3BitrateKbps;
-      document.getElementById('minChannels').value = cfg.MinChannelsForTranscode;
+      document.getElementById('eac3Bitrate').value         = cfg.Eac3BitrateKbps;
+      document.getElementById('minChannels').value         = cfg.MinChannelsForTranscode;
+      document.getElementById('ffmpegPath').value          = cfg.FfmpegPath || '';
     });
   }
 
-  document.getElementById('saveBtn').addEventListener('click', function() {
-    ApiClient.getJSON(ApiClient.getUrl('Plugins/a3f7e2d1-5b4c-4e8f-9a6d-1c0b7f3e8d2a/Configuration')).then(function(cfg) {
-      cfg.EnableTranscoding = document.getElementById('enableTranscoding').checked;
-      cfg.EnablePassthrough = document.getElementById('enablePassthrough').checked;
-      cfg.Eac3BitrateKbps = parseInt(document.getElementById('eac3Bitrate').value, 10);
+  document.getElementById('saveBtn').addEventListener('click', function () {
+    ApiClient.getJSON(ApiClient.getUrl('Plugins/' + GUID + '/Configuration')).then(function (cfg) {
+      cfg.EnableTranscoding      = document.getElementById('enableTranscoding').checked;
+      cfg.EnablePassthrough      = document.getElementById('enablePassthrough').checked;
+      cfg.Eac3BitrateKbps        = parseInt(document.getElementById('eac3Bitrate').value, 10);
       cfg.MinChannelsForTranscode = parseInt(document.getElementById('minChannels').value, 10);
+      cfg.FfmpegPath             = document.getElementById('ffmpegPath').value.trim();
       ApiClient.ajax({
-        url: ApiClient.getUrl('Plugins/a3f7e2d1-5b4c-4e8f-9a6d-1c0b7f3e8d2a/Configuration'),
+        url: ApiClient.getUrl('Plugins/' + GUID + '/Configuration'),
         type: 'POST',
         data: JSON.stringify(cfg),
         contentType: 'application/json',
-      }).then(function() {
-        var s = document.getElementById('status');
-        s.style.display = 'block';
-        setTimeout(function() { s.style.display = 'none'; }, 2000);
+      }).then(function () {
+        var t = document.getElementById('toast');
+        t.style.display = 'block';
+        setTimeout(function () { t.style.display = 'none'; }, 2500);
       });
     });
   });
 
-  load();
+  // ── status ────────────────────────────────────────────────────
+  function pill(ok, text) {
+    return '<span class="mca-pill ' + (ok ? 'ok' : 'err') + '">' + text + '</span>';
+  }
+
+  function loadStatus() {
+    ApiClient.getJSON(ApiClient.getUrl('MultiChannelAudio/status')).then(function (s) {
+      document.getElementById('st-ffmpeg').innerHTML  = pill(s.ffmpegAvailable, s.ffmpegAvailable ? 'Available' : 'Not found');
+      document.getElementById('st-version').textContent = s.ffmpegVersion || '—';
+      document.getElementById('st-streams').textContent = s.activeStreams;
+      document.getElementById('st-plugver').textContent = s.pluginVersion;
+      document.getElementById('st-path').textContent    = s.ffmpegPath || '—';
+      document.getElementById('st-time').textContent    = new Date().toLocaleTimeString();
+    }).catch(function () {
+      document.getElementById('st-ffmpeg').innerHTML = pill(false, 'Error');
+    });
+  }
+
+  document.getElementById('refreshBtn').addEventListener('click', loadStatus);
+
+  loadConfig();
 })();
 </script>
 </body>

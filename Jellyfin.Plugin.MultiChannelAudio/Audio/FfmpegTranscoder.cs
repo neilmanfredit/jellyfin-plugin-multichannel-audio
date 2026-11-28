@@ -12,6 +12,9 @@ public sealed class FfmpegTranscoder
 {
     private readonly IApplicationPaths _appPaths;
     private readonly ILogger<FfmpegTranscoder> _logger;
+    private int _activeStreams;
+
+    public int ActiveStreamCount => _activeStreams;
 
     public FfmpegTranscoder(IApplicationPaths appPaths, ILogger<FfmpegTranscoder> logger)
     {
@@ -44,6 +47,10 @@ public sealed class FfmpegTranscoder
 
         var process = new Process { StartInfo = psi };
         process.Start();
+        Interlocked.Increment(ref _activeStreams);
+
+        process.Exited += (_, _) => Interlocked.Decrement(ref _activeStreams);
+        process.EnableRaisingEvents = true;
 
         cancellationToken.Register(() =>
         {
@@ -53,10 +60,34 @@ public sealed class FfmpegTranscoder
         return (process, process.StandardOutput.BaseStream);
     }
 
-    private string ResolveFFmpegPath()
+    /// <summary>
+    /// Probe the configured ffmpeg binary. Returns (path, version string) or throws if not found.
+    /// </summary>
+    public (string Path, string Version) ProbeFFmpeg()
     {
-        // Jellyfin stores the configured ffmpeg path; fall back to PATH
-        var configured = System.Environment.GetEnvironmentVariable("JELLYFIN_FFMPEG") ?? "ffmpeg";
-        return configured;
+        var path = ResolveFFmpegPath();
+        var psi = new ProcessStartInfo(path, "-version")
+        {
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        };
+        using var proc = Process.Start(psi) ?? throw new InvalidOperationException("Failed to start ffmpeg");
+        var firstLine = proc.StandardOutput.ReadLine() ?? proc.StandardError.ReadLine() ?? string.Empty;
+        proc.WaitForExit(3000);
+        // first line is "ffmpeg version X.X.X ..."
+        var version = firstLine.StartsWith("ffmpeg version", StringComparison.OrdinalIgnoreCase)
+            ? firstLine.Split(' ')[2]
+            : firstLine.Split(' ', 3).Length > 2 ? firstLine.Split(' ', 3)[2] : firstLine;
+        return (path, version);
+    }
+
+    public string ResolveFFmpegPath()
+    {
+        var configured = Plugin.Instance?.Configuration.FfmpegPath;
+        if (!string.IsNullOrWhiteSpace(configured))
+            return configured;
+        return System.Environment.GetEnvironmentVariable("JELLYFIN_FFMPEG") ?? "ffmpeg";
     }
 }
