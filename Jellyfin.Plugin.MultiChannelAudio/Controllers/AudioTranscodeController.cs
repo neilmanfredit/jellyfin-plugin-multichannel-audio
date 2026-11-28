@@ -57,7 +57,6 @@ public sealed class AudioTranscodeController : ControllerBase
             return NotFound();
         }
 
-        // Verify there is actually a multichannel audio stream
         var audioStream = mediaSource.MediaStreams?.FirstOrDefault(s =>
             s.Type == MediaStreamType.Audio && (s.Channels ?? 0) >= (Plugin.Instance?.Configuration.MinChannelsForTranscode ?? 3));
 
@@ -108,5 +107,49 @@ public sealed class AudioTranscodeController : ControllerBase
         };
 
         return PhysicalFile(path, contentType, enableRangeProcessing: true);
+    }
+
+    /// <summary>
+    /// Plugin status: FFmpeg availability, version, active stream count.
+    /// </summary>
+    [HttpGet("status")]
+    [Produces("application/json")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public IActionResult GetStatus()
+    {
+        string ffmpegPath;
+        string ffmpegVersion;
+        bool ffmpegAvailable;
+
+        try
+        {
+            (ffmpegPath, ffmpegVersion) = _transcoder.ProbeFFmpeg();
+            ffmpegAvailable = true;
+        }
+        catch (Exception ex)
+        {
+            ffmpegPath = _transcoder.ResolveFFmpegPath();
+            ffmpegVersion = string.Empty;
+            ffmpegAvailable = false;
+            _logger.LogWarning("MultiChannelAudio: ffmpeg probe failed — {Message}", ex.Message);
+        }
+
+        var cfg = Plugin.Instance?.Configuration;
+
+        return Ok(new
+        {
+            ffmpegPath,
+            ffmpegAvailable,
+            ffmpegVersion,
+            activeStreams = _transcoder.ActiveStreamCount,
+            pluginVersion = GetType().Assembly.GetName().Version?.ToString() ?? "unknown",
+            config = cfg is null ? null : new
+            {
+                enableTranscoding = cfg.EnableTranscoding,
+                enablePassthrough = cfg.EnablePassthrough,
+                eac3BitrateKbps = cfg.Eac3BitrateKbps,
+                minChannelsForTranscode = cfg.MinChannelsForTranscode,
+            },
+        });
     }
 }
