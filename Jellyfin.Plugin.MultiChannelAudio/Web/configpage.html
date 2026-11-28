@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>MultiChannel Audio</title>
+<style>
+  .mca-form { max-width: 520px; padding: 1.5em; }
+  .mca-form label { display:block; margin-top:1em; font-weight:600; }
+  .mca-form input[type=number], .mca-form input[type=checkbox] { margin-top:.3em; }
+  .mca-form input[type=number] { width:100px; padding:.3em; }
+  .mca-status { margin-top:1em; color:#4caf50; display:none; }
+</style>
+</head>
+<body>
+<div class="mca-form">
+  <h2>MultiChannel Audio Plugin</h2>
+  <p>On-the-fly EAC3 transcoding for multichannel FLAC/PCM music, and direct passthrough for TrueHD/EAC3/DTS-HD files.</p>
+
+  <label>
+    <input type="checkbox" id="enableTranscoding"> Enable EAC3 transcoding (multichannel PCM/FLAC → EAC3)
+  </label>
+  <label>
+    <input type="checkbox" id="enablePassthrough"> Enable passthrough source injection (TrueHD/EAC3/DTS-HD)
+  </label>
+  <label>
+    EAC3 output bitrate (kbps)
+    <input type="number" id="eac3Bitrate" min="384" max="6144" step="128">
+  </label>
+  <label>
+    Minimum channels to trigger transcoding
+    <input type="number" id="minChannels" min="3" max="8" step="1">
+  </label>
+
+  <button id="saveBtn" style="margin-top:1.5em;">Save</button>
+  <div class="mca-status" id="status">Saved.</div>
+</div>
+
+<script>
+(function() {
+  const apiUrl = '/MultiChannelAudio/config';
+
+  function load() {
+    ApiClient.getJSON(ApiClient.getUrl('Plugins/a3f7e2d1-5b4c-4e8f-9a6d-1c0b7f3e8d2a/Configuration')).then(function(cfg) {
+      document.getElementById('enableTranscoding').checked = cfg.EnableTranscoding;
+      document.getElementById('enablePassthrough').checked = cfg.EnablePassthrough;
+      document.getElementById('eac3Bitrate').value = cfg.Eac3BitrateKbps;
+      document.getElementById('minChannels').value = cfg.MinChannelsForTranscode;
+    });
+  }
+
+  document.getElementById('saveBtn').addEventListener('click', function() {
+    ApiClient.getJSON(ApiClient.getUrl('Plugins/a3f7e2d1-5b4c-4e8f-9a6d-1c0b7f3e8d2a/Configuration')).then(function(cfg) {
+      cfg.EnableTranscoding = document.getElementById('enableTranscoding').checked;
+      cfg.EnablePassthrough = document.getElementById('enablePassthrough').checked;
+      cfg.Eac3BitrateKbps = parseInt(document.getElementById('eac3Bitrate').value, 10);
+      cfg.MinChannelsForTranscode = parseInt(document.getElementById('minChannels').value, 10);
+      ApiClient.ajax({
+        url: ApiClient.getUrl('Plugins/a3f7e2d1-5b4c-4e8f-9a6d-1c0b7f3e8d2a/Configuration'),
+        type: 'POST',
+        data: JSON.stringify(cfg),
+        contentType: 'application/json',
+      }).then(function() {
+        var s = document.getElementById('status');
+        s.style.display = 'block';
+        setTimeout(function() { s.style.display = 'none'; }, 2000);
+      });
+    });
+  });
+
+  load();
+})();
+</script>
+</body>
+</html>

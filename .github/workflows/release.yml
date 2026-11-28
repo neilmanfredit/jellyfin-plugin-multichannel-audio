@@ -1,0 +1,41 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*.*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.x'
+
+      - name: Extract version from tag
+        id: ver
+        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> $GITHUB_OUTPUT
+
+      - name: Build
+        run: dotnet build Jellyfin.Plugin.MultiChannelAudio/Jellyfin.Plugin.MultiChannelAudio.csproj
+          --configuration Release
+          -p:Version=${{ steps.ver.outputs.VERSION }}
+          -f net9.0
+
+      - name: Package
+        run: |
+          cd Jellyfin.Plugin.MultiChannelAudio/bin/Release/net9.0
+          zip -j "$GITHUB_WORKSPACE/jellyfin-plugin-multichannel-audio_v${{ steps.ver.outputs.VERSION }}.zip" \
+            Jellyfin.Plugin.MultiChannelAudio.dll
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: jellyfin-plugin-multichannel-audio_v${{ steps.ver.outputs.VERSION }}.zip
+          generate_release_notes: true

@@ -1,0 +1,12 @@
+/home/nixadmin/repos/jellyfin-plugin-multichannel-audio/Jellyfin.Plugin.MultiChannelAudio/obj/Release/net9.0/Jellyfin.Plugin.MultiChannelAudio.csproj.AssemblyReference.cache
+/home/nixadmin/repos/jellyfin-plugin-multichannel-audio/Jellyfin.Plugin.MultiChannelAudio/obj/Release/net9.0/Jellyfin.Plugin.MultiChannelAudio.GeneratedMSBuildEditorConfig.editorconfig
+/home/nixadmin/repos/jellyfin-plugin-multichannel-audio/Jellyfin.Plugin.MultiChannelAudio/obj/Release/net9.0/Jellyfin.Plugin.MultiChannelAudio.AssemblyInfoInputs.cache
+/home/nixadmin/repos/jellyfin-plugin-multichannel-audio/Jellyfin.Plugin.MultiChannelAudio/obj/Release/net9.0/Jellyfin.Plugin.MultiChannelAudio.AssemblyInfo.cs
+/home/nixadmin/repos/jellyfin-plugin-multichannel-audio/Jellyfin.Plugin.MultiChannelAudio/obj/Release/net9.0/Jellyfin.Plugin.MultiChannelAudio.csproj.CoreCompileInputs.cache
+/home/nixadmin/repos/jellyfin-plugin-multichannel-audio/Jellyfin.Plugin.MultiChannelAudio/bin/Release/net9.0/Jellyfin.Plugin.MultiChannelAudio.deps.json
+/home/nixadmin/repos/jellyfin-plugin-multichannel-audio/Jellyfin.Plugin.MultiChannelAudio/bin/Release/net9.0/Jellyfin.Plugin.MultiChannelAudio.dll
+/home/nixadmin/repos/jellyfin-plugin-multichannel-audio/Jellyfin.Plugin.MultiChannelAudio/bin/Release/net9.0/Jellyfin.Plugin.MultiChannelAudio.pdb
+/home/nixadmin/repos/jellyfin-plugin-multichannel-audio/Jellyfin.Plugin.MultiChannelAudio/obj/Release/net9.0/Jellyfin.Plugin.MultiChannelAudio.dll
+/home/nixadmin/repos/jellyfin-plugin-multichannel-audio/Jellyfin.Plugin.MultiChannelAudio/obj/Release/net9.0/refint/Jellyfin.Plugin.MultiChannelAudio.dll
+/home/nixadmin/repos/jellyfin-plugin-multichannel-audio/Jellyfin.Plugin.MultiChannelAudio/obj/Release/net9.0/Jellyfin.Plugin.MultiChannelAudio.pdb
+/home/nixadmin/repos/jellyfin-plugin-multichannel-audio/Jellyfin.Plugin.MultiChannelAudio/obj/Release/net9.0/ref/Jellyfin.Plugin.MultiChannelAudio.dll
